@@ -1,4 +1,5 @@
 import { createInterface } from "node:readline"
+import { getCommands } from "./command_registry.js"
 
 export async function startREPL(): Promise<void> {
   const rl = createInterface({
@@ -6,14 +7,25 @@ export async function startREPL(): Promise<void> {
     output: process.stdout,
     prompt: 'Pokedex > '
   });
+  const commands = getCommands();
 
   rl.prompt();
   rl.on('line', (input) => {
-    let clean = cleanInput(input);
-    if (input != "") {
-      console.log(`Your command was: ${clean[0]}`)
+    let cleanUserInput = cleanInput(input);
+    let command = cleanUserInput[0]
+    if (command in commands) {
+      try {
+        commands[command].callback(commands)
+      } catch (error) {
+        if (error instanceof Error) {
+          console.error(error.message);
+        } else {
+          console.error("Unknown error:", error);
+        }
+      }
       rl.prompt();
     } else {
+      console.log("Unknown command")
       rl.prompt();
     }
   });
