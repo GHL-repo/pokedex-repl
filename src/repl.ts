@@ -1,28 +1,33 @@
-import { State } from "./state.js"
+import { State } from "./state.js";
 
-export async function startREPL(state: State): Promise<void> {
-  const rl = state.readline;
-  const commands = state.commands;
+export async function startREPL(state: State) {
+  state.readline.prompt();
 
-  rl.prompt();
-  rl.on('line', (input) => {
-    let cleanUserInput = cleanInput(input);
-    let command = cleanUserInput[0]
-    if (command in commands) {
-      try {
-        commands[command].callback(state)
-      } catch (error) {
-        if (error instanceof Error) {
-          console.error(error.message);
-        } else {
-          console.error("Unknown error:", error);
-        }
-      }
-      rl.prompt();
-    } else {
-      console.log("Unknown command")
-      rl.prompt();
+  state.readline.on("line", async (input) => {
+    const words = cleanInput(input);
+    if (words.length === 0) {
+      state.readline.prompt();
+      return;
     }
+
+    const commandName = words[0];
+
+    const cmd = state.commands[commandName];
+    if (!cmd) {
+      console.log(
+        `Unknown command: "${commandName}". Type "help" for a list of commands.`,
+      );
+      state.readline.prompt();
+      return;
+    }
+
+    try {
+      await cmd.callback(state);
+    } catch (e) {
+      console.log((e as Error).message);
+    }
+
+    state.readline.prompt();
   });
 }
 
